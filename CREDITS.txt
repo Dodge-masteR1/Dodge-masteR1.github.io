@@ -1,0 +1,1 @@
+This game uses three.js r128 (MIT License, Copyright 2010-2021 Three.js Authors) and the Fredoka and Nunito fonts (SIL Open Font License 1.1).
