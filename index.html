@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1e5fd0">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="Dodge master: steer through weird shapes in 3D or 2D across six worlds and three levels.">
+<meta name="description" content="Dodge master: steer through weird shapes in 3D or 2D across six worlds and four levels.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#4b8ff0,#0e2148);--ink:light-dark(#0b1a33,#eef4ff);--panel:light-dark(#eef5ff,#183463);--stage:light-dark(#cfe2ff,#0a1834);--mute:light-dark(#1f3a66,#a9c3ea);--red:#e5383b;--teal:#1f9e89}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -216,7 +216,8 @@ const palette=[C.ink,C.red,0x7a3b1e,C.teal,C.orange,C.cream,0x8e44ad,C.yel];
 const weirdMs=palette.map(c=>mat(c,{roughness:.5,flatShading:true}));
 const orbG=new T.SphereGeometry(.32,16,12),orbM=mat(C.yel,{emissive:0x664400,roughness:.2});
 const num=x=>{x=Math.floor(Number(x));return Number.isFinite(x)&&x>0?x:0};
-const LEVELS={1:{tag:'Slow',d:[12,.25,.7,.004,.35],f:[4,.1,.9,.004,.35]},2:{tag:'Fast',d:[20,.5,.42,.006,.16],f:[7,.2,.55,.007,.18]},3:{tag:'Complex',d:[24,.55,.34,.005,.13],f:[8.5,.24,.45,.006,.14],cx:true}};
+const LEVELS={1:{tag:'Slow',d:[12,.25,.7,.004,.35],f:[4,.1,.9,.004,.35]},2:{tag:'Fast',d:[20,.5,.42,.006,.16],f:[7,.2,.55,.007,.18]},3:{tag:'Complex',d:[24,.55,.34,.005,.13],f:[8.5,.24,.45,.006,.14],cx:true},4:{tag:'Free play',d:[15,0,.5,0,.5],f:[5.5,0,.7,0,.7],free:true}};
+const FREE=()=>!!LEVELS[PR.c].free;
 const best=m=>num(store.get(m==='3d'?'best.dodge':'best.dodge2d',0)),setBest=(m,v)=>store.set(m==='3d'?'best.dodge':'best.dodge2d',v);
 function sweep(g){[...g.list,...g.orbs].forEach(m=>g.scene.remove(m));g.list=[];g.orbs=[]}
 
@@ -236,9 +237,9 @@ function spawn3(){const z=-90;
   m.position.set(rnd(-BX,BX),rnd(BY0,BY1),z);m.userData={r:g.boundingSphere.radius*sc*.72,spin:new T.Vector3(rnd(-2,2),rnd(-2,2),rnd(-2,2))};if(LP().cx){const u=m.userData;u.age=0;u.r0=u.r;u.s0=sc;u.bx=m.position.x;u.by=m.position.y;u.ax=rnd(.8,2.2);u.ay=rnd(.4,1.4);u.f=rnd(1,2.6);u.ph=rnd(0,6);u.pulse=Math.random()<.4}m.castShadow=true;D.scene.add(m);D.list.push(m);
   if(Math.random()<.3){const o=new T.Mesh(orbG,orbM);o.position.set(rnd(-BX,BX),rnd(BY0,BY1),z-5);D.scene.add(o);D.orbs.push(o)}}
 Object.assign(D,{
-  how:`<p>Fly into the screen through a field of odd shapes: knots, stars, crystals, moons and more. The longer you last, the faster it gets.</p><ul><li>Move the mouse or drag a finger to steer up, down and sideways.</li><li>Or use <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>.</li><li>Fly through a gold ring for 50 points. Clip its edge and you crash.</li><li>Gold orbs give 25 points. One hit ends the run.</li><li>There are 3 levels with 5 rounds each. Every run adds its points to the current round, and 1000 points finishes a round.</li><li>Level 1 is slow, Level 2 is faster, and in Level 3 the shapes swerve, swing and grow. Finish all 5 rounds to unlock the next level.</li></ul>`,
-  start(){music();prepLevel();sweep(D);Object.assign(D,{run:true,carry:0,saved:false,dist:0,bonus:0,speed:LP().d[0],el:0,spawn:0});ship.visible=true;ship.position.set(0,0,0);D.tx=D.ty=0;dodgeHud()},
-  crash(){sfx('crash');D.run=false;burst(D.scene,D.parts,ship.position,C.teal,24);ship.visible=false;endRun()},
+  how:`<p>Fly into the screen through a field of odd shapes: knots, stars, crystals, moons and more. The longer you last, the faster it gets.</p><ul><li>Move the mouse or drag a finger to steer up, down and sideways.</li><li>Or use <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>.</li><li>Fly through a gold ring for 50 points. Clip its edge and you crash.</li><li>Gold orbs give 25 points. One hit ends the run.</li><li>There are 3 levels with 5 rounds each. Every run adds its points to the current round, and 1000 points finishes a round.</li><li>Level 1 is slow, Level 2 is faster, and in Level 3 the shapes swerve, swing and grow. Finish all 5 rounds to unlock the next level.</li><li>Beat Level 3 to unlock Level 4: free play with no points and no game over.</li></ul>`,
+  start(){music();prepLevel();sweep(D);Object.assign(D,{inv:0,run:true,carry:0,saved:false,dist:0,bonus:0,speed:LP().d[0],el:0,spawn:0});ship.visible=true;ship.position.set(0,0,0);D.tx=D.ty=0;dodgeHud()},
+  crash(){if(FREE())return softHit(D,ship);sfx('crash');D.run=false;burst(D.scene,D.parts,ship.position,C.teal,24);ship.visible=false;endRun()},
   move(e){const p=onPlane(e,D.cam,0);D.tx=p.x;D.ty=p.y},
   resize(w,h){D.cam.aspect=w/h;D.cam.updateProjectionMatrix()},
   update(dt){const[kx,ky]=keyAxis(D.keys);if(kx)D.tx=ship.position.x+kx*9*dt;if(ky)D.ty=ship.position.y+ky*9*dt;
@@ -246,7 +247,7 @@ Object.assign(D,{
     const k=1-Math.exp(-dt*12),vx=D.tx-ship.position.x;ship.position.x+=vx*k;ship.position.y+=(D.ty-ship.position.y)*k;ship.rotation.z=-vx*.35;ship.rotation.x=(D.ty-ship.position.y)*.2;
     const sp=D.run?D.speed:4;scroll3(sp,dt);
     if(D.run){D.el+=dt;const q=LP().d;D.speed=q[0]+D.el*q[1];D.dist+=D.speed*dt*.5;D.spawn-=dt;if(D.spawn<=0){spawn3();D.spawn=Math.max(q[4],q[2]-D.el*q[3])}if(Math.random()<.1)dodgeHud()}
-    const live=D.run&&ship.visible,sz=ship.position.z;
+    blink(D,ship,dt);const live=D.run&&ship.visible&&!(D.inv>0),sz=ship.position.z;
     for(let i=D.list.length-1;i>=0;i--){const m=D.list[i],u=m.userData,z0=m.position.z;m.position.z+=sp*dt;
       if(u.ring){if(live&&z0<sz&&m.position.z>=sz){const d=Math.hypot(m.position.x-ship.position.x,m.position.y-ship.position.y);
           if(Math.abs(d-u.R)<u.tube+.35)D.crash();else if(d<u.R){D.bonus+=50;sfx('ring');burst(D.scene,D.parts,ship.position,C.yel,14);dodgeHud()}}}
@@ -273,9 +274,9 @@ function spawn2(){const g=pick(flatG),m=new T.Mesh(g,flatM[pick(W.pal)]),sc=rnd(
   m.position.set(rnd(-F.hw+1,F.hw-1),F.hh+2.5,0);m.userData={r:g.boundingSphere.radius*sc*.7,spin:rnd(-2.5,2.5),drift:rnd(-.8,.8),v:rnd(.85,1.25)};if(LP().cx){const u=m.userData;u.age=0;u.bx=m.position.x;u.za=rnd(1.2,3);u.zf=rnd(1.4,3);u.ph=rnd(0,6);u.r0=u.r;u.s0=sc;u.pulse=Math.random()<.4;if(Math.random()<.25)u.v*=1.6}F.scene.add(m);F.list.push(m);
   if(Math.random()<.25){const o=new T.Mesh(orb2G,orb2M);o.position.set(rnd(-F.hw+1,F.hw-1),F.hh+4,.5);F.scene.add(o);F.orbs.push(o)}}
 Object.assign(F,{
-  how:`<p>A flat, top-down run. Weird shapes tumble down the screen: stars, bolts, moons, crosses and blobs. Weave between them as they speed up.</p><ul><li>Move the mouse or drag a finger to steer anywhere on the screen.</li><li>Or use <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>.</li><li>Gold dots give 25 points. One hit ends the run.</li><li>There are 3 levels with 5 rounds each. Every run adds its points to the current round, and 1000 points finishes a round.</li><li>Level 1 is slow, Level 2 is faster, and in Level 3 the shapes swerve, swing and grow. Finish all 5 rounds to unlock the next level.</li></ul>`,
-  start(){music();prepLevel();sweep(F);Object.assign(F,{run:true,carry:0,saved:false,dist:0,bonus:0,speed:LP().f[0],el:0,spawn:0,tx:0,ty:-F.hh*.6});ship2.visible=true;ship2.position.set(0,-F.hh*.6,1);dodgeHud()},
-  crash(){sfx('crash');F.run=false;burst(F.scene,F.parts,ship2.position,C.teal,24);ship2.visible=false;endRun()},
+  how:`<p>A flat, top-down run. Weird shapes tumble down the screen: stars, bolts, moons, crosses and blobs. Weave between them as they speed up.</p><ul><li>Move the mouse or drag a finger to steer anywhere on the screen.</li><li>Or use <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>.</li><li>Gold dots give 25 points. One hit ends the run.</li><li>There are 3 levels with 5 rounds each. Every run adds its points to the current round, and 1000 points finishes a round.</li><li>Level 1 is slow, Level 2 is faster, and in Level 3 the shapes swerve, swing and grow. Finish all 5 rounds to unlock the next level.</li><li>Beat Level 3 to unlock Level 4: free play with no points and no game over.</li></ul>`,
+  start(){music();prepLevel();sweep(F);Object.assign(F,{inv:0,run:true,carry:0,saved:false,dist:0,bonus:0,speed:LP().f[0],el:0,spawn:0,tx:0,ty:-F.hh*.6});ship2.visible=true;ship2.position.set(0,-F.hh*.6,1);dodgeHud()},
+  crash(){if(FREE())return softHit(F,ship2);sfx('crash');F.run=false;burst(F.scene,F.parts,ship2.position,C.teal,24);ship2.visible=false;endRun()},
   move(e){const p=onPlane(e,F.cam,0);F.tx=p.x;F.ty=p.y+.6},
   resize(w,h){const a=w/h;F.hh=10;F.hw=10*a;Object.assign(F.cam,{left:-F.hw,right:F.hw,top:F.hh,bottom:-F.hh});F.cam.updateProjectionMatrix()},
   update(dt){const[kx,ky]=keyAxis(F.keys);if(kx)F.tx=ship2.position.x+kx*14*dt;if(ky)F.ty=ship2.position.y+ky*14*dt;
@@ -284,7 +285,7 @@ Object.assign(F,{
     const sp=F.run?F.speed:2;
     scroll2(sp,dt);
     if(F.run){F.el+=dt;const q=LP().f;F.speed=q[0]+F.el*q[1];F.dist+=F.speed*dt*1.5;F.spawn-=dt;if(F.spawn<=0){spawn2();F.spawn=Math.max(q[4],q[2]-F.el*q[3])}if(Math.random()<.1)dodgeHud()}
-    const live=F.run&&ship2.visible;
+    blink(F,ship2,dt);const live=F.run&&ship2.visible&&!(F.inv>0);
     for(let i=F.list.length-1;i>=0;i--){const m=F.list[i],u=m.userData;m.position.y-=sp*u.v*dt;if(u.za){u.age+=dt;u.bx+=u.drift*dt;const w=u.age*u.zf+u.ph;m.position.x=u.bx+Math.sin(w)*u.za;if(u.pulse){const k=1+.35*Math.sin(w*1.6);m.scale.setScalar(u.s0*k);u.r=u.r0*k}}else m.position.x+=u.drift*dt;m.rotation.z+=u.spin*dt;
       if(live&&Math.hypot(m.position.x-ship2.position.x,m.position.y-ship2.position.y)<u.r+.45)F.crash();
       if(m.position.y<-F.hh-3){F.scene.remove(m);F.list.splice(i,1)}}
@@ -395,33 +396,35 @@ function setVol(v){AU.vol=v;store.set('vol',Math.round(v*100));if(AU.master)AU.m
 const modes={'3d':D,'2d':F},games=modes;let cur=(m=>Object.hasOwn(modes,m)?modes[m]:D)(store.get('mode','3d'));
 const MAX=1000,ROUNDS=5,score=g=>Math.floor(g.dist)+g.bonus;
 function loadProg(){let p=store.get('prog',null);const fresh=!p||typeof p!=='object'||!p.L;if(fresh){p={u:1,c:1,L:{}};p.L[1]={t:num(store.get('total',0)),r:num(store.get('rounds',0))}}
-  p.u=Math.min(3,Math.max(1,num(p.u)));p.c=Math.min(p.u,Math.max(1,num(p.c)));const L={};for(const k of[1,2,3]){const l=p.L&&typeof p.L[k]==='object'&&p.L[k]?p.L[k]:{};L[k]={r:Math.min(fresh&&k===1?ROUNDS-1:ROUNDS,num(l.r)),t:Math.min(MAX-1,num(l.t))}}p.L=L;return p}
+  p.u=Math.min(4,Math.max(1,num(p.u)));p.c=Math.min(p.u,Math.max(1,num(p.c)));const L={};for(const k of[1,2,3,4]){const l=p.L&&typeof p.L[k]==='object'&&p.L[k]?p.L[k]:{};L[k]={r:Math.min(fresh&&k===1?ROUNDS-1:ROUNDS,num(l.r)),t:Math.min(MAX-1,num(l.t))}}p.L=L;return p}
 let PR=loadProg();const saveProg=()=>store.set('prog',PR),lv=()=>PR.c,LVL=()=>PR.L[PR.c],LP=()=>LEVELS[PR.c];
 const bank=()=>LVL().t,rounds=()=>LVL().r;
+function softHit(g,shipObj){if(g.inv>0)return;g.inv=1.6;sfx('crash');burst(g.scene,g.parts,shipObj.position,C.teal,14)}
+function blink(g,shipObj,dt){if(!(g.inv>0))return;g.inv-=dt;shipObj.visible=g.inv<=0||Math.floor(g.inv*10)%2===0;if(g.inv<=0)shipObj.visible=true}
 function prepLevel(){if(LVL().r>=ROUNDS){LVL().r=0;LVL().t=0;saveProg()}}
-function setLevel(n){n=num(n);if(n<1||n>PR.u)return;if(cur&&cur.run)return;PR.c=n;saveProg();if(cur){setCtl();dodgeHud();renderBests();pickOv()}}
+function setLevel(n,quiet){n=num(n);if(n<1||n>PR.u)return;if(cur&&cur.run)return;PR.c=n;saveProg();if(cur){setCtl();dodgeHud();renderBests();if(!quiet)pickOv()}}
 function levelDone(g){g.run=false;if(g.saved){store.set('save',null);g.saved=false}const c=PR.c,s=g.carry,b=Math.max(best(g.id),s);setBest(g.id,b);sweep(g);sfx('round');
-  if(c<3)PR.u=Math.max(PR.u,c+1);saveProg();renderBests();dodgeHud();
-  if(c<3)ov(`Level ${c} complete!`,`You finished all 5 rounds of Level ${c}. Level ${c+1} (${LEVELS[c+1].tag.toLowerCase()}) is now unlocked.`,[[`Play level ${c+1}`,()=>{setLevel(c+1);cur.start()}],[`Replay level ${c}`,()=>cur.start()],['Exit game',exitGame]]);
-  else ov('You beat Dodge master!','All 3 levels and 15 rounds done. You are a real dodge master.',[['Play level 3 again',()=>cur.start()],['Back to level 1',()=>{setLevel(1);cur.start()}],['Exit game',exitGame]])}
+  PR.u=Math.max(PR.u,c+1);saveProg();renderBests();dodgeHud();
+  if(c<3)ov(`Level ${c} complete!`,`You finished all 5 rounds of Level ${c}. Level ${c+1} (${LEVELS[c+1].tag.toLowerCase()}) is now unlocked.`,[[`Play level ${c+1}`,()=>{setLevel(c+1,true);cur.start()}],[`Replay level ${c}`,()=>cur.start()],['Exit game',exitGame]]);
+  else ov('You beat Dodge master!','All 3 levels and 15 rounds done. Level 4 is unlocked: free play with no points and no game over.',[['Play level 4',()=>{setLevel(4,true);cur.start()}],['Play level 3 again',()=>cur.start()],['Exit game',exitGame]])}
 let toastT=0;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;toastT=2.2}
 function lapCheck(g,dt){if(toastT>0&&(toastT-=dt)<=0)$('#toast').hidden=true;
-  if(!g.run||bank()+score(g)<MAX)return;const n=rounds()+1;LVL().r=n;LVL().t=0;g.carry+=score(g);g.dist=0;g.bonus=0;g.el=0;saveProg();
+  if(!g.run||FREE()||bank()+score(g)<MAX)return;const n=rounds()+1;LVL().r=n;LVL().t=0;g.carry+=score(g);g.dist=0;g.bonus=0;g.el=0;saveProg();
   if(n>=ROUNDS){levelDone(g);return}sfx('round');toast(`Round ${n} of 5 done! Round ${n+1} starts now.`);if(g.saved)saveGame(true);renderBests();dodgeHud()}
-function dodgeHud(){hud([['Level',lv()+' · '+LP().tag],['Round',Math.min(rounds()+1,ROUNDS)+' / '+ROUNDS],['Points',Math.min(MAX,bank()+score(cur))+' / '+MAX],['Speed',Math.round(cur.speed*(cur===D?3.6:10))+' km/h'],['Best',best(cur.id)]])}
+function dodgeHud(){if(FREE())return hud([['Level','4 · Free play'],['Mode',cur.label],['Speed',Math.round(cur.speed*(cur===D?3.6:10))+' km/h'],['Points','none, just play']]);hud([['Level',lv()+' · '+LP().tag],['Round',Math.min(rounds()+1,ROUNDS)+' / '+ROUNDS],['Points',Math.min(MAX,bank()+score(cur))+' / '+MAX],['Speed',Math.round(cur.speed*(cur===D?3.6:10))+' km/h'],['Best',best(cur.id)]])}
 function endRun(){if(cur.saved){store.set('save',null);cur.saved=false}const g=cur,last=score(g),s=g.carry+last,b=Math.max(best(g.id),s);setBest(g.id,b);const t=Math.min(MAX-1,bank()+last);LVL().t=t;saveProg();g.dist=0;g.bonus=0;renderBests();dodgeHud();const other=g===D?'2d':'3d';
   setTimeout(()=>{if(cur!==g||g.run)return;ov('Crashed',`This run scored ${s}. Level ${lv()}, round ${rounds()+1} of 5: ${t} of 1000 points. Best run ${b}.`,[['Never give up. Try again.',()=>g.start()],['Try '+other.toUpperCase()+' mode',()=>{setMode(other);cur.start()}],['Exit game',exitGame]])},600)}
 function setMode(id){const g=modes[id];if(!g)return;if(cur!==g){cur.run=false;cur.keys={}}cur=g;store.set('mode',id);
   $('#how').innerHTML=g.how;setCtl();resize();dodgeHud()}
-function setCtl(){$('#ctl').innerHTML='<div class="grp"><span class="lbl">Mode</span>'+['3d','2d'].map(m=>`<button data-m="${m}" aria-pressed="${cur.id===m}">${m.toUpperCase()}</button>`).join('')+'<button class="go" id="go">New run</button><button id="snd">Sound and music</button></div><div class="grp"><span class="lbl">Level</span>'+[1,2,3].map(n=>`<button data-l="${n}" aria-pressed="${lv()===n}" ${n>PR.u?'disabled title="Finish the level before to unlock"':''}>${n} · ${LEVELS[n].tag}${n>PR.u?' (locked)':''}</button>`).join('')+'</div><div class="grp"><span class="lbl">World</span>'+Object.entries(WORLDS).map(([k,w])=>`<button data-w="${k}" aria-pressed="${wid===k}">${w.name}</button>`).join('')+'</div>';
+function setCtl(){$('#ctl').innerHTML='<div class="grp"><span class="lbl">Mode</span>'+['3d','2d'].map(m=>`<button data-m="${m}" aria-pressed="${cur.id===m}">${m.toUpperCase()}</button>`).join('')+'<button class="go" id="go">New run</button><button id="snd">Sound and music</button></div><div class="grp"><span class="lbl">Level</span>'+[1,2,3,4].map(n=>`<button data-l="${n}" aria-pressed="${lv()===n}" ${n>PR.u?'disabled title="Finish the level before to unlock"':''}>${n} · ${LEVELS[n].tag}${n>PR.u?' (locked)':''}</button>`).join('')+'</div><div class="grp"><span class="lbl">World</span>'+Object.entries(WORLDS).map(([k,w])=>`<button data-w="${k}" aria-pressed="${wid===k}">${w.name}</button>`).join('')+'</div>';
   document.querySelectorAll('#ctl [data-w]').forEach(b=>b.onclick=()=>setWorld(b.dataset.w));document.querySelectorAll('#ctl [data-l]').forEach(b=>b.onclick=()=>setLevel(b.dataset.l));
   document.querySelectorAll('#ctl [data-m]').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);pickOv()});$('#go').onclick=()=>{hideOv();pm.hidden=true;paused=false;cur.start()};$('#snd').onclick=soundPanel}
 function pickOv(){const v=store.get('save',null),ok=v&&Object.hasOwn(modes,v.m),bs=[['3D mode',()=>{setMode('3d');D.start()}],['2D mode',()=>{setMode('2d');F.start()}]];if(ok)bs.unshift([`Continue saved game (level ${num(v.lv)||1}, ${v.m.toUpperCase()}, ${num(v.dist)+num(v.bonus)+num(v.carry)} pts)`,contGame]);
-  ov('Dodge master',`Level ${lv()} (${LP().tag.toLowerCase()}), round ${Math.min(rounds()+1,ROUNDS)} of 5. Pick a mode. 3D: fly into the screen. 2D: a flat top-down run. One hit and you are out.`,bs,ok?0:cur.id==='3d'?0:1)}
+  ov('Dodge master',FREE()?'Level 4, free play. No points and no game over. Bumping a shape just makes you blink. Pick a mode.':`Level ${lv()} (${LP().tag.toLowerCase()}), round ${Math.min(rounds()+1,ROUNDS)} of 5. Pick a mode. 3D: fly into the screen. 2D: a flat top-down run. One hit and you are out.`+'',bs,ok?0:cur.id==='3d'?0:1)}
 function go(){setMode(cur.id);pickOv()}
-function renderBests(){$('#bests').innerHTML=[1,2,3].map(n=>{const l=PR.L[n],lock=n>PR.u,done=l.r>=ROUNDS;return`<div class="card"><h3>Level ${n} · ${LEVELS[n].tag}</h3><strong>${lock?'Locked':done?'Complete':l.r+' / 5 rounds'}</strong><small>${lock?'Finish level '+(n-1)+' to unlock':done?'All 5 rounds done':l.t+' / 1000 points in round '+(l.r+1)}</small>${lock?'':`<p><button data-pl="${n}">${PR.c===n?'Selected':'Play level '+n}</button></p>`}</div>`}).join('')+[['3D mode','3d'],['2D mode','2d']].map(([t,m])=>`<div class="card"><h3>${t}</h3><strong>${best(m)}</strong><small>best single run</small></div>`).join('')+'<div class="card"><h3>Start over</h3><small>Clears all level progress. Best runs stay.</small><p><button id="rst">Reset progress</button></p></div>';
+function renderBests(){$('#bests').innerHTML=[1,2,3,4].map(n=>{const l=PR.L[n],lock=n>PR.u,done=l.r>=ROUNDS;if(n===4)return`<div class="card"><h3>Level 4 · Free play</h3><strong>${lock?'Locked':'Unlocked'}</strong><small>${lock?'Finish level 3 to unlock':'No points, no game over. Just play.'}</small>${lock?'':`<p><button data-pl="4">${PR.c===4?'Selected':'Play level 4'}</button></p>`}</div>`;return`<div class="card"><h3>Level ${n} · ${LEVELS[n].tag}</h3><strong>${lock?'Locked':done?'Complete':l.r+' / 5 rounds'}</strong><small>${lock?'Finish level '+(n-1)+' to unlock':done?'All 5 rounds done':l.t+' / 1000 points in round '+(l.r+1)}</small>${lock?'':`<p><button data-pl="${n}">${PR.c===n?'Selected':'Play level '+n}</button></p>`}</div>`}).join('')+[['3D mode','3d'],['2D mode','2d']].map(([t,m])=>`<div class="card"><h3>${t}</h3><strong>${best(m)}</strong><small>best single run</small></div>`).join('')+'<div class="card"><h3>Start over</h3><small>Clears all level progress. Best runs stay.</small><p><button id="rst">Reset progress</button></p></div>';
   document.querySelectorAll('#bests [data-pl]').forEach(b=>b.onclick=()=>{setLevel(b.dataset.pl);$('#stage').scrollIntoView({behavior:'smooth',block:'center'})});
-  $('#rst').onclick=()=>{if(cur.run)return;PR={u:1,c:1,L:{1:{r:0,t:0},2:{r:0,t:0},3:{r:0,t:0}}};saveProg();setCtl();renderBests();dodgeHud();pickOv()}}
+  $('#rst').onclick=()=>{if(cur.run)return;PR={u:1,c:1,L:{1:{r:0,t:0},2:{r:0,t:0},3:{r:0,t:0},4:{r:0,t:0}}};saveProg();setCtl();renderBests();dodgeHud();pickOv()}}
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h,false);for(const g of Object.values(modes))g.resize(w,h)}
 const ro=new ResizeObserver(resize);ro.observe(stage);
 const play=$('#play'),fsb=$('#fs');
@@ -451,7 +454,7 @@ function pause(on){if(on&&!cur.run)return;$('#svm').textContent='';paused=on;cur
 function soundPanel(){paused=cur.run;$('#pmt').textContent=cur.run?'Paused':'Sound and music';$('#rs').textContent=cur.run?'Resume':'Done';pm.hidden=false;musName()}
 $('#rs').addEventListener('click',()=>{pm.hidden=true;paused=false});
 pb.addEventListener('click',()=>pause(true));xb.addEventListener('click',()=>exitGame());$('#pmx').addEventListener('click',()=>exitGame());
-function bankRun(){if(!cur.run)return;if(cur.saved){saveGame(true);cur.run=false;cur.dist=0;cur.bonus=0;return}const s=score(cur);LVL().t=Math.min(MAX-1,bank()+s);saveProg();cur.dist=0;cur.bonus=0;cur.run=false;renderBests()}
+function bankRun(){if(!cur.run)return;if(FREE()){cur.run=false;cur.dist=0;cur.bonus=0;return}if(cur.saved){saveGame(true);cur.run=false;cur.dist=0;cur.bonus=0;return}const s=score(cur);LVL().t=Math.min(MAX-1,bank()+s);saveProg();cur.dist=0;cur.bonus=0;cur.run=false;renderBests()}
 function leaveFull(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});play.classList.remove('full');fsUi()}
 function exitGame(){bankRun();sweep(cur);pm.hidden=true;paused=false;$('#ov').hidden=true;leaveFull();try{window.close()}catch(e){}showDesk()}
 function powerOff(){bankRun();sweep(cur);pm.hidden=true;paused=false;leaveFull();AU.on=false;music();$('#off').hidden=false;document.body.style.overflow='hidden';$('#pon').focus({preventScroll:true})}
