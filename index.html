@@ -136,7 +136,7 @@ footer a{color:var(--ink)}
         <div id="pm" class="ovl" hidden><div>
           <h2 id="pmt">Paused</h2>
           <div class="pr"><label for="vol">Volume</label><input type="range" id="vol" min="0" max="100"></div>
-          <div class="pr"><label for="mus">Music</label><select id="mus"><option value="off">No music</option><option value="chill">Chill breeze</option><option value="arcade">Arcade rush</option><option value="space">Space drift</option><option value="candy">Candy pop</option><option value="xmas">Jingle bells (Christmas)</option><option value="file">My own music file</option></select></div>
+          <div class="pr"><label for="mus">Music</label><select id="mus"><option value="off">No music</option><option value="chill">Chill breeze</option><option value="arcade">Arcade rush</option><option value="space">Space drift</option><option value="candy">Candy pop</option><option value="xmas">Jingle bells (25th only)</option><option value="joy">Joy to the world (25th only)</option><option value="file">My own music file</option></select></div>
           <p id="svm" aria-live="polite"></p><input type="file" id="mf" accept="audio/*" hidden><p id="mfn"></p><button id="pick" hidden>Choose another file</button>
           <div class="row"><button class="go" id="rs">Resume</button><button id="sv">Save game</button><button id="pmx">Exit game</button><button id="po">Power off</button></div>
         </div></div>
@@ -389,6 +389,8 @@ function scroll2(sp,dt){const lim=F.hh+3;for(const m of F.deco.children){const k
 const AU={ctx:null,vol:store.get('vol',70)/100,track:store.get('track','arcade'),timer:0,step:0,next:0,el:new Audio(),fileName:'',on:true};
 AU.el.loop=true;
 const mtof=m=>440*Math.pow(2,(m-69)/12);
+function autoBars(tr){const out=[];let last=62;for(let i=0;i<tr.mel.length;i+=tr.win){let n=null;for(let j=i;j>=0&&n==null;j--)n=tr.mel[j];n=n==null?last:n;last=n;const pc=((n%12)+12)%12;
+  out.push(pc===2||pc===6||pc===9&&out.length%2===0?50:pc===7||pc===11?43:pc===1||pc===4||pc===9?45:50)}return out}
 function actx(){if(!AU.ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;AU.ctx=new A();AU.master=AU.ctx.createGain();AU.master.gain.value=AU.vol;AU.master.connect(AU.ctx.destination);
     AU.mg=AU.ctx.createGain();AU.mg.gain.value=.45;AU.mg.connect(AU.master);AU.dl=AU.ctx.createDelay();AU.dl.delayTime.value=.33;const fb=AU.ctx.createGain();fb.gain.value=.35;AU.dl.connect(fb);fb.connect(AU.dl);AU.dl.connect(AU.mg);
     const n=AU.ctx.createBuffer(1,AU.ctx.sampleRate*.5,AU.ctx.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.noise=n}
@@ -403,12 +405,16 @@ const TRACKS={
   space:{name:'Space drift',bpm:70,root:50,sc:minP,lw:'triangle',bw:'sine',lead:[5,_,_,_,_,_,4,_,_,_,6,_,_,_,_,_],bass:[0,_,_,_,_,_,_,_],prog:[0,-2,-4,-5],hat:[_,_,_,_],kick:false,echo:true,long:true},
   xmas:{name:'Jingle bells',bpm:100,mel:(()=>{const E=76,F=77,G=79,Cc=72,Dd=74,a=[[E,2],[E,2],[E,4],[E,2],[E,2],[E,4],[E,2],[G,2],[Cc,3],[Dd,1],[E,8],[F,2],[F,2],[F,3],[F,1],[F,2],[E,2],[E,2],[E,1],[E,1],[E,2],[Dd,2],[Dd,2],[E,2],[Dd,4],[G,4],
       [E,2],[E,2],[E,4],[E,2],[E,2],[E,4],[E,2],[G,2],[Cc,3],[Dd,1],[E,8],[F,2],[F,2],[F,3],[F,1],[F,2],[E,2],[E,2],[E,1],[E,1],[G,2],[G,2],[F,2],[Dd,2],[Cc,8]],o=[];a.forEach(([n,l])=>{o.push(n);for(let i=1;i<l;i++)o.push(null)});return o})(),
-    bars:[48,48,48,48,53,48,50,55,48,48,48,48,53,48,55,48],lw:'triangle',bw:'triangle',hat:[1,_,1,_],kick:false},
+    bars:[48,48,48,48,53,48,50,55,48,48,48,48,53,48,55,48],win:8,lw:'triangle',bw:'triangle',hat:[1,_,1,_],kick:false},
+  joy:{name:'Joy to the world',bpm:100,win:8,mel:(()=>{const a=[[74,4],[73,3],[71,1],[69,6],[67,2],[66,4],[64,4],[62,6],[69,2],[71,6],[71,2],[73,6],[73,2],[74,12],
+      [74,2],[74,2],[73,2],[71,2],[69,2],[69,3],[67,1],[66,2],[74,2],[74,2],[73,2],[71,2],[69,2],[69,3],[67,1],[66,2],
+      [66,2],[66,2],[66,2],[66,2],[66,1],[67,1],[69,6],[67,1],[66,1],[64,2],[64,2],[64,2],[64,1],[66,1],[67,6],[66,1],[64,1],
+      [62,2],[74,4],[71,2],[69,3],[67,1],[66,2],[67,2],[66,4],[64,4],[62,8]],o=[];a.forEach(([n,l])=>{o.push(n);for(let i=1;i<l;i++)o.push(null)});return o})()},
   candy:{name:'Candy pop',bpm:122,root:67,sc:majP,lw:'triangle',bw:'square',lead:[0,2,4,2,5,4,2,_,3,4,5,7,5,4,2,_],bass:[0,_,4,_,0,_,4,_],prog:[0,5,-3,-5],hat:[_,1,_,1],kick:true}
 };
 function schedule(){const c=AU.ctx,tr=TRACKS[AU.track];if(!c||!tr||!AU.on)return;const sl=60/tr.bpm/4;
-  while(AU.next<c.currentTime+.15){if(tr.mel){const s=AU.step,t=AU.next,L=tr.mel[s%tr.mel.length],B=tr.bars[Math.floor(s/8)%tr.bars.length];
-      if(L!=null){tone(mtof(L),t,sl*2.2,'triangle',.16,null,true);tone(mtof(L+12),t,sl*1.2,'sine',.05)}if(s%4===0)tone(mtof(B),t,sl*3,'triangle',.2);if(s%2===0)hat(t,s%4?.05:.1);AU.step++;AU.next+=sl;continue}
+  while(AU.next<c.currentTime+.15){if(tr.mel){if(!tr.bars)tr.bars=autoBars(tr);const w=tr.win||8,s=AU.step,t=AU.next,L=tr.mel[s%tr.mel.length],B=tr.bars[Math.floor((s%tr.mel.length)/w)%tr.bars.length];
+      if(L!=null){tone(mtof(L),t,sl*2.2,'triangle',.16,null,true);tone(mtof(L+12),t,sl*1.2,'sine',.05)}if(s%(w/2)===0)tone(mtof(B),t,sl*w*.45,'triangle',.2);if(s%2===0)hat(t,s%4?.05:.1);AU.step++;AU.next+=sl;continue}
     const s=AU.step,t=AU.next,bar=Math.floor(s/16)%4,sh=tr.prog[bar],L=tr.lead[s%16],B=tr.bass[(s%16)>>1];
     if(L!=null)tone(mtof(tr.root+12+sh+tr.sc[L%tr.sc.length]),t,tr.long?sl*6:sl*1.6,tr.lw,tr.lw==='square'?.07:.14,null,tr.echo);
     if(s%2===0&&B!=null)tone(mtof(tr.root-12+sh+B),t,tr.long?sl*14:sl*1.8,tr.bw,tr.bw==='square'?.06:.22);
@@ -452,7 +458,7 @@ function setCtl(){$('#ctl').innerHTML='<div class="grp"><span class="lbl">Mode</
   document.querySelectorAll('#ctl [data-w]').forEach(b=>b.onclick=()=>setWorld(b.dataset.w));document.querySelectorAll('#ctl [data-l]').forEach(b=>b.onclick=()=>setLevel(b.dataset.l));$('#rl1').onclick=()=>{if(cur.run)return;restartL1();pickOv()};
   document.querySelectorAll('#ctl [data-m]').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);pickOv()});$('#go').onclick=()=>{hideOv();pm.hidden=true;paused=false;cur.start()};$('#snd').onclick=soundPanel}
 function pickOv(){const v=store.get('save',null),ok=v&&Object.hasOwn(modes,v.m),bs=[['3D mode',()=>{setMode('3d');D.start()}],['2D mode',()=>{setMode('2d');F.start()}]];if(ok)bs.unshift([`Continue saved game (level ${num(v.lv)||1}, ${v.m.toUpperCase()}, ${num(v.dist)+num(v.bonus)+num(v.carry)} pts)`,contGame]);
-  ov('Dodge master',(XMAS?(XDAY?'Merry Christmas! ':'')+'Snowy world and Jingle bells music are here today only, on the 25th. ':'')+(FREE()?'Level 4, free play. No points and no game over. Bumping a shape just makes you blink. Pick a mode.':`Level ${lv()} (${LP().tag.toLowerCase()}), round ${Math.min(rounds()+1,ROUNDS)} of 5. Pick a mode. 3D: fly into the screen. 2D: a flat top-down run. One hit and you are out.`),bs,ok?0:cur.id==='3d'?0:1)}
+  ov('Dodge master',(XMAS?(XDAY?'Merry Christmas! ':'')+'Snowy world and the Jingle bells and Joy to the world music are here today only, on the 25th. ':'')+(FREE()?'Level 4, free play. No points and no game over. Bumping a shape just makes you blink. Pick a mode.':`Level ${lv()} (${LP().tag.toLowerCase()}), round ${Math.min(rounds()+1,ROUNDS)} of 5. Pick a mode. 3D: fly into the screen. 2D: a flat top-down run. One hit and you are out.`),bs,ok?0:cur.id==='3d'?0:1)}
 function go(){setMode(cur.id);pickOv()}
 function renderBests(){$('#bests').innerHTML=[1,2,3,4].map(n=>{const l=PR.L[n],lock=n>PR.u,done=l.r>=ROUNDS;if(n===4)return`<div class="card"><h3>Level 4 · Free play</h3><strong>${lock?'Locked':'Unlocked'}</strong><small>${lock?'Finish level 3 to unlock':'No points, no game over. Just play.'}</small>${lock?'':`<p><button data-pl="4">${PR.c===4?'Selected':'Play level 4'}</button></p>`}</div>`;return`<div class="card"><h3>Level ${n} · ${LEVELS[n].tag}</h3><strong>${lock?'Locked':done?'Complete':l.r+' / 5 rounds'}</strong><small>${lock?'Finish level '+(n-1)+' to unlock':done?'All 5 rounds done':l.t+' / 1000 points in round '+(l.r+1)}</small>${lock?'':`<p><button data-pl="${n}">${PR.c===n?'Selected':'Play level '+n}</button></p>`}</div>`}).join('')+[['3D mode','3d'],['2D mode','2d']].map(([t,m])=>`<div class="card"><h3>${t}</h3><strong>${best(m)}</strong><small>best single run</small></div>`).join('')+'<div class="card"><h3>Start over</h3><small>Clears all level progress. Best runs stay.</small><p><button id="rst">Reset progress</button></p></div>';
   document.querySelectorAll('#bests [data-pl]').forEach(b=>b.onclick=()=>{setLevel(b.dataset.pl);$('#stage').scrollIntoView({behavior:'smooth',block:'center'})});
@@ -475,7 +481,7 @@ addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;
 addEventListener('blur',()=>{for(const g of Object.values(games))if(g.keys)g.keys={}});
 /* ---------- pause, exit, power ---------- */
 let paused=false;const pm=$('#pm'),pb=$('#pb'),xb=$('#xb');
-if(!XMAS){$('#mus option[value=xmas]')?.remove();if(AU.track==='xmas')AU.track='arcade'}$('#vol').value=Math.round(AU.vol*100);$('#mus').value=AU.track;
+if(!XMAS){$('#mus option[value=xmas]')?.remove();$('#mus option[value=joy]')?.remove();if(AU.track==='xmas'||AU.track==='joy')AU.track='arcade'}$('#vol').value=Math.round(AU.vol*100);$('#mus').value=AU.track;
 $('#vol').addEventListener('input',e=>setVol(e.target.value/100));
 $('#mus').addEventListener('change',e=>{const v=e.target.value;if(v==='file'&&!AU.el.src){$('#mf').click();return}AU.track=v;if(v!=='file')store.set('track',v);music();musName()});
 $('#mf').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f){$('#mus').value=AU.track;return}if(AU.el.src)URL.revokeObjectURL(AU.el.src);
